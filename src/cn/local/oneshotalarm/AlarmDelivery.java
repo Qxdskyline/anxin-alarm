@@ -10,10 +10,19 @@ final class AlarmDelivery {
     static Alarm consume(Context context, Intent intent, long now) {
         int id = intent.getIntExtra("id", 0);
         boolean retry = intent.getBooleanExtra("retry", false);
-        AlarmTrace.record(context, "系统直接唤醒播放服务 #" + id + " 重播=" + retry);
+        boolean backup = intent.getBooleanExtra("backup", false);
+        AlarmTrace.record(
+                context,
+                (backup ? "兜底广播" : "系统直接") + "唤醒播放服务 #" + id + " 重播=" + retry);
         String token = intent.getStringExtra("token");
         Alarm alarm = AlarmController.consume(context, id, retry, token == null ? "" : token, now);
-        if (alarm == null) AlarmTrace.record(context, "忽略重复、失效或尚未到点的服务触发 #" + id);
+        if (alarm == null)
+            AlarmTrace.record(
+                    context,
+                    "忽略重复、失效或尚未到点的"
+                            + (backup ? "兜底" : "服务")
+                            + "触发 #"
+                            + id);
         return alarm;
     }
 }

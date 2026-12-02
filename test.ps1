@@ -17,6 +17,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Delivery checks failed' }
     & "$Jdk\bin\java.exe" -cp "$PSScriptRoot\work\testclasses;$JsonJar" cn.local.oneshotalarm.DirectDeliveryTests
     if ($LASTEXITCODE -ne 0) { throw 'Direct delivery checks failed' }
+    & "$Jdk\bin\java.exe" -cp "$PSScriptRoot\work\testclasses;$JsonJar" cn.local.oneshotalarm.BackupTests
+    if ($LASTEXITCODE -ne 0) { throw 'Backup delivery checks failed' }
     & "$Jdk\bin\java.exe" -cp "$PSScriptRoot\work\testclasses;$JsonJar" cn.local.oneshotalarm.RecoveryTests
     if ($LASTEXITCODE -ne 0) { throw 'Recovery checks failed' }
     & "$Jdk\bin\java.exe" -cp "$PSScriptRoot\work\testclasses;$JsonJar" cn.local.oneshotalarm.PlaylistTraceTests

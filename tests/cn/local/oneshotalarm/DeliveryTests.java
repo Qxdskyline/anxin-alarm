@@ -22,8 +22,8 @@ public final class DeliveryTests {
         check(!c.power.locks.get(1).isHeld(),"handoff can be released safely once or twice");
         Alarm a=saved(c);String token=a.schedule.token;long at=a.schedule.nextAt;
         c.am.jobs.clear();c.am.times.clear();AlarmController.initialize(c);Alarm reloaded=AlarmRepository.get(c,a.id);
-        check(c.am.jobs.size()==1&&reloaded.schedule.token.equals(token)&&reloaded.schedule.nextAt==at,"reopen rearms future alarm without moving its time or token");
-        AlarmController.initialize(c);check(c.am.jobs.size()==1,"rearm is idempotent");
+        check(AlarmTests.primaryJobs(c)==1&&AlarmTests.backupJobs(c)==1&&reloaded.schedule.token.equals(token)&&reloaded.schedule.nextAt==at,"reopen rearms future alarm without moving its time or token");
+        AlarmController.initialize(c);check(AlarmTests.primaryJobs(c)==1&&AlarmTests.backupJobs(c)==1,"rearm is idempotent");
         reloaded.schedule.nextAt=System.currentTimeMillis()-100;AlarmRepository.put(c,reloaded);c.am.jobs.clear();c.am.times.clear();AlarmController.initialize(c);
         check(c.am.jobs.isEmpty()&&AlarmRepository.get(c,a.id).schedule.nextAt==reloaded.schedule.nextAt,"reopen never cancels or shifts a due callback");
         Intent delivery=AlarmScheduler.operation(c,a.id,false,token).intent;

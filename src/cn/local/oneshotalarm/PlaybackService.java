@@ -44,6 +44,13 @@ public final class PlaybackService extends Service {
         holdPreparation();
         // An exact alarm is permitted to start this service. Promote before doing playback work.
         if (current == null) promote(900, ReminderNotice.preparing(this));
+        // 进程可能刚被闹钟冷启动，静态的 running 标记已丢失；这里把可靠模式补回来。
+        // 自己已是前台服务，再起一个前台服务不受后台启动限制；失败只记录，不影响播放。
+        try {
+            AlarmReliability.sync(this);
+        } catch (RuntimeException error) {
+            AlarmTrace.record(this, "冷启动重建可靠模式失败 " + error.getClass().getSimpleName());
+        }
         if (i != null) {
             AlarmWakeBridge.release(i.getIntExtra("id", 0), i.getStringExtra("session"));
             AlarmTrace.record(this, "播放服务已启动 #" + i.getIntExtra("id", 0));

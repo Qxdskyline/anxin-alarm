@@ -23,11 +23,17 @@ final class AlarmReliability {
         Intent service = new Intent(context, AlarmGuardService.class);
         if (!needed(context) || !AlarmScheduler.allowed(context)) {
             context.stopService(service);
-        } else if (!AlarmGuardService.running) {
-            try { context.startForegroundService(service); }
-            catch (RuntimeException error) {
+            AlarmCheckJob.cancel(context);
+            return;
+        }
+        if (!AlarmGuardService.running) {
+            try {
+                context.startForegroundService(service);
+            } catch (RuntimeException error) {
                 AlarmTrace.record(context, "可靠模式启动失败 " + error.getClass().getSimpleName());
             }
         }
+        // 周期自检走 JobScheduler，和闹钟是两条独立的调度通道；重复登记只是替换同一个任务。
+        AlarmCheckJob.schedule(context);
     }
 }

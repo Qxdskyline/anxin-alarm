@@ -127,6 +127,30 @@ public class AlarmTests {
         check(bad, name);
     }
 
+    static boolean backup(PendingIntent p) {
+        return p.intent != null
+                && p.intent.data != null
+                && p.intent.data.toString().endsWith("/backup");
+    }
+
+    /** 主入口登记数。兜底广播单独统计，避免把两条投递通道混成一个数字。 */
+    static int primaryJobs(C c) {
+        int n = 0;
+        for (PendingIntent p : c.am.jobs.values()) if (!backup(p)) n++;
+        return n;
+    }
+
+    static int backupJobs(C c) {
+        int n = 0;
+        for (PendingIntent p : c.am.jobs.values()) if (backup(p)) n++;
+        return n;
+    }
+
+    static PendingIntent primary(C c) {
+        for (PendingIntent p : c.am.jobs.values()) if (!backup(p)) return p;
+        return null;
+    }
+
     public static void main(String[] args) throws Exception {
         check(
                 next("WORK", 0, "", Collections.emptySet(), "2026-01-03T20:00")
@@ -228,14 +252,13 @@ public class AlarmTests {
         AlarmController.save(c, a);
         AlarmController.save(c, b);
         check(
-                c.am.jobs.size() == 2 && AlarmRepository.all(c).size() == 2,
-                "multiple alarms have independent system registrations");
-        a = AlarmRepository.get(c, a.id);
+                primaryJobs(c) == 2 && AlarmRepository.all(c).size() == 2,
+                "multiple alarms have independent system registrations");        a = AlarmRepository.get(c, a.id);
         String token = a.schedule.token;
         AlarmController.toggle(c, a.id, false);
         check(
                 AlarmController.consume(c, a.id, false, token, a.schedule.nextAt) == null
-                        && c.am.jobs.size() == 1,
+                        && primaryJobs(c) == 1,
                 "disable affects only chosen alarm");
         a = AlarmRepository.get(c, b.id);
         check(
@@ -270,7 +293,7 @@ public class AlarmTests {
                 "next regular occurrence cannot fire early");
         Alarm first = AlarmController.started(c, a.id, fired.execution.session(), base);
         check(
-                first.execution.retryAt() == base + 300000 && c.am.jobs.size() == 2,
+                first.execution.retryAt() == base + 300000 && primaryJobs(c) == 2,
                 "repeat starts at first start plus interval, regular retained");
         check(
                 AlarmController.started(c, a.id, fired.execution.session(), base) == null,
@@ -333,7 +356,7 @@ public class AlarmTests {
                 !loaded.execution.isActive()
                         && loaded.plan.enabled
                         && loaded.execution.retryAt() == 0
-                        && c.am.jobs.size() == 1,
+                        && primaryJobs(c) == 1,
                 "X cancels remaining series only");
         check(
                 AlarmController.consume(
@@ -411,7 +434,7 @@ public class AlarmTests {
         long original = AlarmRepository.get(c, a.id).schedule.nextAt;
         AlarmController.restore(c, false);
         check(
-                c.am.jobs.size() == 1 && AlarmRepository.get(c, a.id).schedule.nextAt == original,
+                primaryJobs(c) == 1 && AlarmRepository.get(c, a.id).schedule.nextAt == original,
                 "reboot re-registers future regular alarm");
         c = new C();
         a = fresh(c);
@@ -421,11 +444,11 @@ public class AlarmTests {
         AlarmController.started(c, a.id, fired.execution.session(), System.currentTimeMillis());
         AlarmController.restore(c, false);
         check(
-                AlarmRepository.get(c, a.id).execution.isActive() && c.am.jobs.size() == 2,
+                AlarmRepository.get(c, a.id).execution.isActive() && primaryJobs(c) == 2,
                 "future repeat survives reboot without replaying old audio");
         AlarmController.restore(c, true);
         check(
-                !AlarmRepository.get(c, a.id).execution.isActive() && c.am.jobs.size() == 1,
+                !AlarmRepository.get(c, a.id).execution.isActive() && primaryJobs(c) == 1,
                 "clock or timezone change ends old repeat and replans");
         c = new C();
         a = fresh(c);

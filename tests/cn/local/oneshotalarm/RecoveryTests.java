@@ -16,7 +16,7 @@ public final class RecoveryTests {
         AlarmController.initialize(context);Alarm fixed=AlarmRepository.get(context,old.id);
         long expected=fixed.plan.nextOccurrence(System.currentTimeMillis(),ZoneId.systemDefault(),AlarmRepository.holidays(context));
         check(fixed.schedule.nextAt==expected&&fixed.schedule.nextAt>System.currentTimeMillis(),"missed daily alarm advances to next valid day after reopen");
-        check(context.am.jobs.size()==1,"recovered daily occurrence is actually registered");
+        check(AlarmTests.primaryJobs(context)==1&&AlarmTests.backupJobs(context)==1,"recovered daily occurrence is actually registered");
         check(fixed.plan.enabled,"daily alarm remains enabled after missing a day");
         check(!fixed.execution.isActive(),"recovery never starts yesterday's recording");
         String token=fixed.schedule.token;long at=fixed.schedule.nextAt;
